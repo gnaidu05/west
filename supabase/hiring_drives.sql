@@ -2,29 +2,32 @@
 -- Run in the Supabase SQL editor after supabase/auth_and_approvals.sql
 -- (it reuses the profiles table + is_admin() helper). Safe to re-run.
 --
--- One row = one college x Business Unit hiring drive for a graduating batch,
--- carrying the full funnel. Access:
+-- One row = ONE COLLEGE's drive for a graduating batch. The application -> L1 ->
+-- L2 funnel is shared for the college; the per-Business-Unit interview outcomes
+-- (selects, rejects, offers accepted, joined, role, CTC) live in the `bus` jsonb
+-- array: [{ "bu": "...", "role": "...", "ctc": 7.5, "sel": 0, "rej": 0, "acc": 0,
+-- "joined": 0 }, ...]. Access:
 --   admin - read + write everything
 --   spoc  - read everything; write only rows for colleges they own
 --           (row.spoc = their profiles.scope)
 --   tpo   - no access (the tab is hidden for them client-side too)
-
-create table if not exists public.hiring_drives_west (
+--
+-- NOTE: this schema differs from the first version (which had one row per
+-- college x BU with flat sel/rej/... columns). If you ran that earlier version,
+-- the block below drops it and recreates it in the new shape. That CLEARS any
+-- test rows you entered — re-enter them in the new per-college form. If you
+-- never ran the old version, this is just a normal create.
+drop table if exists public.hiring_drives_west cascade;
+create table public.hiring_drives_west (
   id text primary key,                 -- client-generated id
   batch int not null,                  -- graduating year, e.g. 2027
   college text not null,
-  bu text not null,                    -- Business Unit
-  role text,
-  ctc numeric,                         -- offered CTC in LPA
   opened date,
   deadline date,
-  apps int not null default 0,         -- applications received
-  l1 int not null default 0,           -- L1 assessment shortlisted
-  l2 int not null default 0,           -- L2 assessment shortlisted
-  sel int not null default 0,          -- interview selects
-  rej int not null default 0,          -- interview rejects
-  acc int not null default 0,          -- offers accepted
-  joined int not null default 0,       -- joined
+  apps int not null default 0,         -- applications received (college-level)
+  l1 int not null default 0,           -- L1 assessment shortlisted (college-level)
+  l2 int not null default 0,           -- L2 assessment shortlisted (college-level)
+  bus jsonb not null default '[]'::jsonb,  -- per-BU interview outcomes
   spoc text,                           -- owning SPOC (from the college); ties a SPOC's writes
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

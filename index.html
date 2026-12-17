@@ -527,10 +527,31 @@
   .drive-grid .dfield { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
   .drive-grid .dfield input { padding: 7px 9px; font-size: 13px; border: 1px solid var(--border-strong);
     border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
-  .drive-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .drive-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
   .drive-actions .form-error { margin-right: auto; color: #b3261e; font-size: 12.5px; }
   @media (prefers-color-scheme: dark) { .drive-actions .form-error { color: #e66767; } }
   @media (max-width: 720px) { .drive-grid { grid-template-columns: repeat(2, 1fr); } }
+  /* per-BU interview-outcome splits inside the drive form */
+  .bu-split { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .bu-split-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .bu-split-head span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); }
+  .bu-split-head .btn { padding: 4px 10px; font-size: 12px; }
+  table.bu-split-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12px; min-width: 640px; }
+  table.bu-split-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--text-muted); font-weight: 700; padding: 0 6px 5px; white-space: nowrap; }
+  table.bu-split-table td { padding: 3px 6px 3px 0; }
+  table.bu-split-table input { width: 100%; box-sizing: border-box; padding: 5px 7px; font-size: 12.5px;
+    border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface-1); color: var(--text-primary); }
+  table.bu-split-table input.sm { width: 62px; }
+  .bu-rm { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 4px; }
+  .bu-rm:hover { color: #b3261e; }
+  .bu-split-note { font-size: 11.5px; color: var(--text-muted); margin-top: 7px; }
+  .bu-split-note.warn { color: #8a5a07; }
+  @media (prefers-color-scheme: dark) { .bu-split-note.warn { color: #f3c57d; } }
+  /* college-drive sub-rows in the Drives table */
+  table.hire-table tr.bsub td { background: var(--surface-0); font-weight: 400; color: var(--text-secondary); }
+  table.hire-table tr.bsub td.bsub-bu { padding-left: 22px; font-weight: 600; color: var(--text-primary); }
+  table.hire-table tr.crow td { font-weight: 600; }
   /* ---- auth: login gate, user chip, approvals ---- */
   #loginGate { position: fixed; inset: 0; z-index: 100; display: none;
     align-items: center; justify-content: center; padding: 5vh 16px;
@@ -842,7 +863,7 @@
     </div>
     <div class="visual">
       <div class="tb-head">
-        <p class="vtitle">Drives <span class="vhint">· one row per college × BU · click a row to edit</span></p>
+        <p class="vtitle">Drives <span class="vhint">· one row per college (shared funnel) with its BU interview splits below · click to edit</span></p>
       </div>
       <div class="scroll"><table class="hire-table" id="hDrivesTable"></table></div>
       <div class="hire-empty" id="hEmpty" hidden>No drives recorded for this batch yet.</div>
@@ -852,23 +873,28 @@
 
 <div class="modal-overlay" id="driveOverlay">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driveTitle">
-    <h2 id="driveTitle">Add a hiring drive</h2>
-    <p class="hint">Record one college × Business Unit drive for a batch. Counts roll up into the funnel and BU totals automatically.</p>
-    <form id="driveForm" class="drive-grid" novalidate>
-      <label class="dfield"><span>Batch (grad year)</span><input id="d_batch" type="number" min="2020" max="2035" placeholder="2027" required></label>
-      <label class="dfield"><span>College</span><input id="d_college" list="d_collegeList" placeholder="Start typing…" required><datalist id="d_collegeList"></datalist></label>
-      <label class="dfield"><span>Business Unit</span><input id="d_bu" list="d_buList" placeholder="e.g. Insights &amp; Data" required><datalist id="d_buList"></datalist></label>
-      <label class="dfield"><span>Role / designation</span><input id="d_role" placeholder="e.g. Analyst"></label>
-      <label class="dfield"><span>Offered CTC (LPA)</span><input id="d_ctc" type="number" step="0.1" min="0" placeholder="e.g. 7.5"></label>
-      <label class="dfield"><span>Job opened</span><input id="d_opened" type="date"></label>
-      <label class="dfield"><span>Deadline</span><input id="d_deadline" type="date"></label>
-      <label class="dfield"><span>Applications received</span><input id="d_apps" type="number" min="0" placeholder="0"></label>
-      <label class="dfield"><span>L1 assessment shortlisted</span><input id="d_l1" type="number" min="0" placeholder="0"></label>
-      <label class="dfield"><span>L2 assessment shortlisted</span><input id="d_l2" type="number" min="0" placeholder="0"></label>
-      <label class="dfield"><span>Interview selects</span><input id="d_sel" type="number" min="0" placeholder="0"></label>
-      <label class="dfield"><span>Interview rejects</span><input id="d_rej" type="number" min="0" placeholder="0"></label>
-      <label class="dfield"><span>Offers accepted</span><input id="d_acc" type="number" min="0" placeholder="0"></label>
-      <label class="dfield"><span>Joined</span><input id="d_join" type="number" min="0" placeholder="0"></label>
+    <h2 id="driveTitle">Add a college hiring drive</h2>
+    <p class="hint">The application → L1 → L2 funnel is recorded once for the whole college.
+      Interview outcomes (selects, rejects, offers, joined) are split per Business Unit below.</p>
+    <form id="driveForm" novalidate>
+      <div class="drive-grid">
+        <label class="dfield"><span>Batch (grad year)</span><input id="d_batch" type="number" min="2020" max="2035" placeholder="2027" required></label>
+        <label class="dfield"><span>College</span><input id="d_college" list="d_collegeList" placeholder="Start typing…" required><datalist id="d_collegeList"></datalist></label>
+        <label class="dfield"><span>Job opened</span><input id="d_opened" type="date"></label>
+        <label class="dfield"><span>Deadline</span><input id="d_deadline" type="date"></label>
+        <label class="dfield"><span>Applications received</span><input id="d_apps" type="number" min="0" placeholder="0"></label>
+        <label class="dfield"><span>L1 assessment shortlisted</span><input id="d_l1" type="number" min="0" placeholder="0"></label>
+        <label class="dfield"><span>L2 assessment shortlisted</span><input id="d_l2" type="number" min="0" placeholder="0"></label>
+      </div>
+      <div class="bu-split">
+        <div class="bu-split-head">
+          <span>Interview outcomes by Business Unit</span>
+          <button type="button" class="btn" id="d_addBu">+ Add BU</button>
+        </div>
+        <div class="scroll"><table class="bu-split-table" id="d_buTable"></table></div>
+        <datalist id="d_buList"></datalist>
+        <div class="bu-split-note" id="d_buNote"></div>
+      </div>
       <div class="drive-actions">
         <div class="form-error" id="d_err"></div>
         <button type="button" class="btn danger" id="driveDelete" hidden>Delete drive</button>
@@ -2531,11 +2557,39 @@ const HIRING_KEY = "westCollegeDashboard.hiring.v1";
 const HIRING_TABLE = "hiring_drives_west";
 const DEFAULT_BUS = ["Cloud & Infrastructure", "Insights & Data",
   "Custom Software Engineering", "Cybersecurity", "Enterprise Transformation"];
-const FUNNEL_FIELDS = ["apps", "l1", "l2", "sel", "acc", "joined"];
 // local element getter (defined here so the module doesn't depend on $ / lsGet
 // which are declared further down the file)
 const H = id => document.getElementById(id);
-let HIRING = (() => { try { return JSON.parse(localStorage.getItem(HIRING_KEY)) || []; } catch (e) { return []; } })();
+// A drive is ONE college funnel (apps -> L1 -> L2, shared) plus per-BU interview
+// outcomes in d.bus = [{bu, role, ctc, sel, rej, acc, joined}, ...].
+const buSum = (d, k, onlyBu) => (d.bus || [])
+  .filter(b => !onlyBu || b.bu === onlyBu)
+  .reduce((s, b) => s + (Number(b[k]) || 0), 0);
+const dSel = (d, bu) => buSum(d, "sel", bu), dRej = (d, bu) => buSum(d, "rej", bu);
+const dAcc = (d, bu) => buSum(d, "acc", bu), dJoin = (d, bu) => buSum(d, "joined", bu);
+// upgrade any old flat rows (one per college x BU, each with its own funnel) into
+// the new shape: group by batch+college, funnel = the max seen, BUs collected.
+function normalizeDrives(list) {
+  if (!Array.isArray(list)) return [];
+  const groups = {}, out = [];
+  for (const d of list) {
+    if (Array.isArray(d.bus)) { out.push(d); continue; }
+    const key = d.batch + "|" + d.college;
+    let g = groups[key];
+    if (!g) { g = { id: d.id, batch: d.batch, college: d.college, spoc: d.spoc || null,
+      opened: d.opened || null, deadline: d.deadline || null, apps: 0, l1: 0, l2: 0, bus: [] };
+      groups[key] = g; out.push(g); }
+    g.apps = Math.max(g.apps, Number(d.apps) || 0);
+    g.l1 = Math.max(g.l1, Number(d.l1) || 0);
+    g.l2 = Math.max(g.l2, Number(d.l2) || 0);
+    g.opened = g.opened || d.opened || null; g.deadline = g.deadline || d.deadline || null;
+    if (d.bu || d.sel || d.rej || d.acc || d.joined || d.role || d.ctc)
+      g.bus.push({ bu: d.bu || "", role: d.role || null, ctc: d.ctc ?? null,
+        sel: Number(d.sel) || 0, rej: Number(d.rej) || 0, acc: Number(d.acc) || 0, joined: Number(d.joined) || 0 });
+  }
+  return out;
+}
+let HIRING = normalizeDrives((() => { try { return JSON.parse(localStorage.getItem(HIRING_KEY)) || []; } catch (e) { return []; } })());
 let hireError = null;
 const saveHiringLocal = () => { try { localStorage.setItem(HIRING_KEY, JSON.stringify(HIRING)); } catch (e) {} };
 const hRole = () => (typeof role === "function" ? role() : null);
@@ -2590,9 +2644,9 @@ async function hireReq(query, opts = {}) {
 }
 const hireShared = () => sharedOn() && AUTH.mode === "supabase" && !!(currentUser());
 async function loadHiring() {
-  if (!hireShared()) { HIRING = lsGet(HIRING_KEY, []); return; }
-  try { HIRING = await hireReq("?select=*&order=batch.desc,college.asc"); hireError = null; saveHiringLocal(); }
-  catch (e) { hireError = e.message; HIRING = lsGet(HIRING_KEY, []); }
+  if (!hireShared()) { HIRING = normalizeDrives(lsGet(HIRING_KEY, [])); return; }
+  try { HIRING = normalizeDrives(await hireReq("?select=*&order=batch.desc,college.asc")); hireError = null; saveHiringLocal(); }
+  catch (e) { hireError = e.message; HIRING = normalizeDrives(lsGet(HIRING_KEY, [])); }
 }
 async function pushDrive(d) {
   if (hireShared()) await hireReq("?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(d) });
@@ -2609,7 +2663,10 @@ function hireErrMsg(err, verb) {
 }
 
 /* ---- options / filters ---- */
-function allBUs() { return [...new Set([...DEFAULT_BUS, ...HIRING.map(d => d.bu).filter(Boolean)])]; }
+function allBUs() {
+  const used = []; for (const d of HIRING) for (const b of (d.bus || [])) if (b.bu) used.push(b.bu);
+  return [...new Set([...DEFAULT_BUS, ...used])];
+}
 function allCollegeNames() {
   return [...new Set([...COLLEGES.map(c => c.name), ...userColleges.map(c => c.name)])].sort();
 }
@@ -2623,13 +2680,16 @@ function hireBatches() {
   return ys;
 }
 
+// college drives for the current batch, narrowed by college + search, and (when a
+// BU is picked) to colleges that ran that BU
 function hFiltered() {
   const batch = hireEls.batch.value, bu = hireEls.bu.value, col = hireEls.college.value;
   const q = hireEls.search.value.trim().toLowerCase();
+  const txt = d => d.college.toLowerCase().includes(q) || (d.bus || []).some(b => [b.bu, b.role].some(v => (v || "").toLowerCase().includes(q)));
   return HIRING.filter(d => String(d.batch) === batch)
-    .filter(d => !bu || d.bu === bu)
     .filter(d => !col || d.college === col)
-    .filter(d => !q || [d.college, d.bu, d.role].some(v => (v || "").toLowerCase().includes(q)));
+    .filter(d => !bu || (d.bus || []).some(b => b.bu === bu))
+    .filter(d => !q || txt(d));
 }
 const hSum = (list, k) => list.reduce((s, d) => s + (Number(d[k]) || 0), 0);
 
@@ -2643,38 +2703,43 @@ function renderHiring() {
   if (batches.includes(curB)) hireEls.batch.value = curB;
   const batch = hireEls.batch.value;
   const inBatch = HIRING.filter(d => String(d.batch) === batch);
-  fillSelect(hireEls.bu, [...new Set(inBatch.map(d => d.bu).filter(Boolean))].sort(), "All BUs");
+  const busInBatch = []; for (const d of inBatch) for (const b of (d.bus || [])) if (b.bu) busInBatch.push(b.bu);
+  fillSelect(hireEls.bu, [...new Set(busInBatch)].sort(), "All BUs");
   fillSelect(hireEls.college, [...new Set(inBatch.map(d => d.college).filter(Boolean))].sort(), "All colleges");
 
+  const buf = hireEls.bu.value;         // BU filter (narrows post-interview metrics)
   const list = hFiltered();
   const openN = list.filter(d => hStatus(d)[0] !== "closed").length;
   const syncNote = hireError ? (/404/.test(hireError)
     ? " · ⚠ not set up — an admin needs to run supabase/hiring_drives.sql"
     : " · ⚠ live sync unavailable, showing local copy") : "";
-  hireEls.meta.textContent = `${list.length} drive${list.length === 1 ? "" : "s"}${syncNote}`;
+  hireEls.meta.textContent = `${list.length} college drive${list.length === 1 ? "" : "s"}${syncNote}`;
 
-  // KPIs
-  const tot = Object.fromEntries(FUNNEL_FIELDS.map(k => [k, hSum(list, k)]));
-  const rej = hSum(list, "rej");
+  // totals: apps/L1/L2 are college-level; selects..joined roll up the BU splits
+  const tApps = hSum(list, "apps"), tL1 = hSum(list, "l1"), tL2 = hSum(list, "l2");
+  const tSel = list.reduce((s, d) => s + dSel(d, buf), 0);
+  const tRej = list.reduce((s, d) => s + dRej(d, buf), 0);
+  const tAcc = list.reduce((s, d) => s + dAcc(d, buf), 0);
+  const tJoin = list.reduce((s, d) => s + dJoin(d, buf), 0);
   const kpis = [
-    ["Applications", hFmt(tot.apps), `${list.length} drives`],
-    ["L1 shortlisted", hFmt(tot.l1), hPct(tot.l1, tot.apps) + " of apps"],
-    ["L2 shortlisted", hFmt(tot.l2), hPct(tot.l2, tot.l1) + " of L1"],
-    ["Interview selects", hFmt(tot.sel), hPct(tot.sel, tot.l2) + " of L2", "good"],
-    ["Offers accepted", hFmt(tot.acc), hPct(tot.acc, tot.sel) + " of selects"],
-    ["Joined", hFmt(tot.joined), hPct(tot.joined, tot.acc) + " of accepted", "good"],
-    ["Offer rate", hPct(tot.sel, tot.apps), "selects ÷ apps"],
+    ["Applications", hFmt(tApps), `${list.length} colleges`],
+    ["L1 shortlisted", hFmt(tL1), hPct(tL1, tApps) + " of apps"],
+    ["L2 shortlisted", hFmt(tL2), hPct(tL2, tL1) + " of L1"],
+    ["Interview selects", hFmt(tSel), hPct(tSel, tL2) + " of L2", "good"],
+    ["Offers accepted", hFmt(tAcc), hPct(tAcc, tSel) + " of selects"],
+    ["Joined", hFmt(tJoin), hPct(tJoin, tAcc) + " of accepted", "good"],
+    ["Offer rate", hPct(tSel, tApps), "selects ÷ apps"],
     ["Open drives", `${openN} / ${list.length}`, "by deadline"],
   ];
   hireEls.kpis.innerHTML = kpis.map(k =>
     `<div class="kpi"><div class="lab">${k[0]}</div><div class="val ${k[3] || ""}">${k[1]}</div><div class="sub">${k[2]}</div></div>`).join("");
 
   // funnel
-  hireEls.funnelHint.textContent = `· batch ${batch}${hireEls.bu.value ? " · " + hireEls.bu.value : ""}${hireEls.college.value ? " · " + hireEls.college.value : ""}`;
-  const stages = [["Applications received", tot.apps, null, false], ["L1 assessment shortlisted", tot.l1, tot.apps, false],
-    ["L2 assessment shortlisted", tot.l2, tot.l1, false], ["Interview selects", tot.sel, tot.l2, true],
-    ["Offers accepted", tot.acc, tot.sel, true], ["Joined", tot.joined, tot.acc, true]];
-  const top = tot.apps || 1;
+  hireEls.funnelHint.textContent = `· batch ${batch}${buf ? " · " + buf : ""}${hireEls.college.value ? " · " + hireEls.college.value : ""}`;
+  const stages = [["Applications received", tApps, null, false], ["L1 assessment shortlisted", tL1, tApps, false],
+    ["L2 assessment shortlisted", tL2, tL1, false], ["Interview selects", tSel, tL2, true],
+    ["Offers accepted", tAcc, tSel, true], ["Joined", tJoin, tAcc, true]];
+  const top = tApps || 1;
   hireEls.funnel.innerHTML = stages.map(([name, v, prev, sel]) => {
     const w = Math.max(v / top * 100, v > 0 ? 3 : 0);
     const conv = prev === null ? "100% — top of funnel" : `<b>${hPct(v, prev)}</b> of previous`;
@@ -2683,41 +2748,51 @@ function renderHiring() {
       <div class="fconv">${conv}</div></div>`;
   }).join("");
 
-  // BU roll-up (ignores the BU dropdown so you always see the full comparison;
-  // respects the college + search filters)
-  const forBu = inBatch
-    .filter(d => !hireEls.college.value || d.college === hireEls.college.value)
-    .filter(d => { const q = hireEls.search.value.trim().toLowerCase(); return !q || [d.college, d.bu, d.role].some(v => (v || "").toLowerCase().includes(q)); });
+  // BU roll-up — post-interview only (apps/L1/L2 are college-level, not per BU).
+  // Flattens every college's BU splits; respects college + search, ignores the BU dropdown.
+  const forBu = list;   // already narrowed by college + search (BU filter re-applied per split below)
   const buGroups = {};
-  for (const d of forBu) (buGroups[d.bu || "—"] = buGroups[d.bu || "—"] || []).push(d);
-  const buHead = `<thead><tr><th>Business Unit</th><th>Drives</th><th>Applications</th><th>L1</th><th>L2</th>
-    <th>Selects</th><th>Rejects</th><th>Accepted</th><th>Joined</th><th>Offer rate</th></tr></thead>`;
-  const buRows = Object.entries(buGroups).sort((a, b) => hSum(b[1], "apps") - hSum(a[1], "apps")).map(([bu, ds]) =>
-    `<tr><td class="lft">${esc(bu)}</td><td class="num">${ds.length}</td>
-     <td class="num">${hFmt(hSum(ds, "apps"))}</td><td class="num">${hFmt(hSum(ds, "l1"))}</td><td class="num">${hFmt(hSum(ds, "l2"))}</td>
-     <td class="num sel">${hFmt(hSum(ds, "sel"))}</td><td class="num rej">${hFmt(hSum(ds, "rej"))}</td>
-     <td class="num">${hFmt(hSum(ds, "acc"))}</td><td class="num">${hFmt(hSum(ds, "joined"))}</td>
-     <td class="num">${hPct(hSum(ds, "sel"), hSum(ds, "apps"))}</td></tr>`).join("");
-  const buFoot = forBu.length ? `<tr class="total"><td class="lft">All BUs</td><td class="num">${forBu.length}</td>
-     <td class="num">${hFmt(hSum(forBu, "apps"))}</td><td class="num">${hFmt(hSum(forBu, "l1"))}</td><td class="num">${hFmt(hSum(forBu, "l2"))}</td>
-     <td class="num">${hFmt(hSum(forBu, "sel"))}</td><td class="num">${hFmt(hSum(forBu, "rej"))}</td>
-     <td class="num">${hFmt(hSum(forBu, "acc"))}</td><td class="num">${hFmt(hSum(forBu, "joined"))}</td>
-     <td class="num">${hPct(hSum(forBu, "sel"), hSum(forBu, "apps"))}</td></tr>` : "";
-  hireEls.buTable.innerHTML = buHead + `<tbody>${buRows || `<tr><td colspan="10" style="color:var(--text-muted)">No data for this batch.</td></tr>`}</tbody>` + (buFoot ? `<tfoot>${buFoot}</tfoot>` : "");
+  for (const d of forBu) for (const b of (d.bus || [])) {
+    const g = (buGroups[b.bu || "—"] = buGroups[b.bu || "—"] || { colleges: new Set(), sel: 0, rej: 0, acc: 0, joined: 0 });
+    g.colleges.add(d.college); g.sel += Number(b.sel) || 0; g.rej += Number(b.rej) || 0;
+    g.acc += Number(b.acc) || 0; g.joined += Number(b.joined) || 0;
+  }
+  const grandSel = Object.values(buGroups).reduce((s, g) => s + g.sel, 0);
+  const buHead = `<thead><tr><th>Business Unit</th><th>Colleges</th><th>Selects</th><th>Share</th>
+    <th>Rejects</th><th>Accepted</th><th>Joined</th><th>Join rate</th></tr></thead>`;
+  const buRows = Object.entries(buGroups).sort((a, b) => b[1].sel - a[1].sel).map(([bu, g]) =>
+    `<tr><td class="lft">${esc(bu)}</td><td class="num">${g.colleges.size}</td>
+     <td class="num sel">${hFmt(g.sel)}</td><td class="num">${hPct(g.sel, grandSel)}</td>
+     <td class="num rej">${hFmt(g.rej)}</td><td class="num">${hFmt(g.acc)}</td><td class="num">${hFmt(g.joined)}</td>
+     <td class="num">${hPct(g.joined, g.sel)}</td></tr>`).join("");
+  const gTot = Object.values(buGroups).reduce((a, g) => ({ rej: a.rej + g.rej, acc: a.acc + g.acc, joined: a.joined + g.joined }), { rej: 0, acc: 0, joined: 0 });
+  const buFoot = forBu.length ? `<tr class="total"><td class="lft">All BUs</td><td class="num">${new Set(forBu.map(d => d.college)).size}</td>
+     <td class="num">${hFmt(grandSel)}</td><td class="num">100%</td><td class="num">${hFmt(gTot.rej)}</td>
+     <td class="num">${hFmt(gTot.acc)}</td><td class="num">${hFmt(gTot.joined)}</td><td class="num">${hPct(gTot.joined, grandSel)}</td></tr>` : "";
+  hireEls.buTable.innerHTML = buHead + `<tbody>${buRows || `<tr><td colspan="8" style="color:var(--text-muted)">No interview data for this batch.</td></tr>`}</tbody>` + (buFoot ? `<tfoot>${buFoot}</tfoot>` : "");
 
-  // drives table (a SPOC may edit only drives for colleges they own)
-  const drHead = `<thead><tr><th>College</th><th>BU</th><th>Role</th><th>CTC</th><th>Status</th><th>Opened</th><th>Deadline</th>
-    <th>Apps</th><th>L1</th><th>L2</th><th>Selects</th><th>Rejects</th><th>Accepted</th><th>Joined</th><th>Offer%</th></tr></thead>`;
-  const drRows = list.slice().sort((a, b) => (a.college || "").localeCompare(b.college || "") || (a.bu || "").localeCompare(b.bu || "")).map(d => {
+  // drives table: one row per college (the shared funnel), with BU sub-rows below
+  const drHead = `<thead><tr><th>College</th><th>Status</th><th>Opened</th><th>Deadline</th>
+    <th>Apps</th><th>L1</th><th>L2</th><th>BUs</th><th>Selects</th><th>Rejects</th><th>Accepted</th><th>Joined</th><th>Offer%</th></tr></thead>`;
+  const drRows = list.slice().sort((a, b) => (a.college || "").localeCompare(b.college || "")).map(d => {
     const [cls, lab] = hStatus(d);
     const edit = canEditDrive(d);
-    return `<tr class="${edit ? "drow" : ""}" ${edit ? `data-drive="${esc(d.id)}"` : ""}>
-      <td class="lft">${esc(d.college || "—")}</td><td class="lft">${esc(d.bu || "—")}</td><td class="lft">${esc(d.role || "—")}</td>
-      <td class="num">${d.ctc ? "₹" + d.ctc + "L" : "—"}</td><td><span class="hstatus ${cls}">${lab}</span></td>
+    const sel = dSel(d), rej = dRej(d), acc = dAcc(d), joined = dJoin(d);
+    const bus = (d.bus || []).filter(b => !buf || b.bu === buf);
+    const crow = `<tr class="crow ${edit ? "drow" : ""}" ${edit ? `data-drive="${esc(d.id)}"` : ""}>
+      <td class="lft">${esc(d.college || "—")}</td><td><span class="hstatus ${cls}">${lab}</span></td>
       <td>${hDate(d.opened)}</td><td>${hDate(d.deadline)}</td>
       <td class="num">${hFmt(d.apps)}</td><td class="num">${hFmt(d.l1)}</td><td class="num">${hFmt(d.l2)}</td>
-      <td class="num sel">${hFmt(d.sel)}</td><td class="num rej">${hFmt(d.rej)}</td>
-      <td class="num">${hFmt(d.acc)}</td><td class="num">${hFmt(d.joined)}</td><td class="num">${hPct(d.sel, d.apps)}</td></tr>`;
+      <td class="num">${(d.bus || []).length}</td>
+      <td class="num sel">${hFmt(sel)}</td><td class="num rej">${hFmt(rej)}</td>
+      <td class="num">${hFmt(acc)}</td><td class="num">${hFmt(joined)}</td><td class="num">${hPct(sel, d.apps)}</td></tr>`;
+    const subs = bus.map(b => `<tr class="bsub ${edit ? "drow" : ""}" ${edit ? `data-drive="${esc(d.id)}"` : ""}>
+      <td class="bsub-bu">${esc(b.bu || "—")}</td><td class="lft">${esc(b.role || "—")}</td>
+      <td colspan="2">${b.ctc ? "₹" + b.ctc + "L" : "—"}</td>
+      <td class="num">·</td><td class="num">·</td><td class="num">·</td><td></td>
+      <td class="num sel">${hFmt(b.sel)}</td><td class="num rej">${hFmt(b.rej)}</td>
+      <td class="num">${hFmt(b.acc)}</td><td class="num">${hFmt(b.joined)}</td><td></td></tr>`).join("");
+    return crow + subs;
   }).join("");
   hireEls.drivesTable.innerHTML = drHead + `<tbody>${drRows}</tbody>`;
   hireEls.empty.hidden = list.length > 0;
@@ -2726,9 +2801,42 @@ function renderHiring() {
 
 /* ---- add / edit drive modal ---- */
 let driveEditId = null;
+let editBus = [];   // the BU splits being edited (college-level fields are read from the inputs)
 function fillDriveDatalists() {
   H("d_collegeList").innerHTML = editableColleges().map(n => `<option value="${esc(n)}">`).join("");
   H("d_buList").innerHTML = allBUs().map(n => `<option value="${esc(n)}">`).join("");
+}
+// render the per-BU split rows from editBus
+function renderBuRows() {
+  const head = `<thead><tr><th>Business Unit</th><th>Role</th><th>CTC</th><th>Selects</th><th>Rejects</th><th>Accepted</th><th>Joined</th><th></th></tr></thead>`;
+  const rows = editBus.map((b, i) => `<tr>
+    <td><input list="d_buList" data-f="bu" data-i="${i}" value="${esc(b.bu || "")}" placeholder="e.g. Insights &amp; Data"></td>
+    <td><input data-f="role" data-i="${i}" value="${esc(b.role || "")}" placeholder="e.g. Analyst"></td>
+    <td><input class="sm" type="number" step="0.1" min="0" data-f="ctc" data-i="${i}" value="${b.ctc ?? ""}"></td>
+    <td><input class="sm" type="number" min="0" data-f="sel" data-i="${i}" value="${b.sel ?? 0}"></td>
+    <td><input class="sm" type="number" min="0" data-f="rej" data-i="${i}" value="${b.rej ?? 0}"></td>
+    <td><input class="sm" type="number" min="0" data-f="acc" data-i="${i}" value="${b.acc ?? 0}"></td>
+    <td><input class="sm" type="number" min="0" data-f="joined" data-i="${i}" value="${b.joined ?? 0}"></td>
+    <td><button type="button" class="bu-rm" data-rm="${i}" title="Remove">×</button></td></tr>`).join("");
+  H("d_buTable").innerHTML = head + `<tbody>${rows || `<tr><td colspan="8" style="color:var(--text-muted);padding:6px">No BU added yet — click “+ Add BU” once interviews happen.</td></tr>`}</tbody>`;
+  updateBuNote();
+}
+// read the DOM inputs back into editBus (called before add/remove and on submit)
+function syncBuRows() {
+  for (const inp of H("d_buTable").querySelectorAll("input[data-i]")) {
+    const i = +inp.dataset.i, f = inp.dataset.f;
+    if (!editBus[i]) continue;
+    if (f === "bu" || f === "role") editBus[i][f] = inp.value.trim();
+    else if (f === "ctc") { const v = parseFloat(inp.value); editBus[i].ctc = isNaN(v) ? null : v; }
+    else { const v = parseInt(inp.value, 10); editBus[i][f] = isNaN(v) ? 0 : Math.max(0, v); }
+  }
+}
+function updateBuNote() {
+  const l2 = parseInt(H("d_l2").value, 10) || 0;
+  const sel = editBus.reduce((s, b) => s + (Number(b.sel) || 0), 0);
+  const note = H("d_buNote");
+  note.textContent = `Interview selects across BUs: ${sel.toLocaleString("en-IN")}` + (l2 ? ` · L2 shortlisted: ${l2.toLocaleString("en-IN")}` : "");
+  note.className = "bu-split-note" + (l2 && sel > l2 ? " warn" : "");
 }
 function openDrive(id) {
   if (!canEditHiring()) return;
@@ -2736,19 +2844,27 @@ function openDrive(id) {
   if (d && !canEditDrive(d)) return;   // a SPOC can't edit another SPOC's college
   driveEditId = id || null;
   fillDriveDatalists();
-  H("driveTitle").textContent = d ? "Edit hiring drive" : "Add a hiring drive";
+  H("driveTitle").textContent = d ? "Edit college hiring drive" : "Add a college hiring drive";
   H("driveDelete").hidden = !d;
   H("d_err").textContent = "";
   const g = (k, def = "") => d ? (d[k] ?? "") : def;
   H("d_batch").value = d ? d.batch : (hireEls.batch.value || "");
-  H("d_college").value = g("college"); H("d_bu").value = g("bu"); H("d_role").value = g("role");
-  H("d_ctc").value = g("ctc"); H("d_opened").value = g("opened"); H("d_deadline").value = g("deadline");
+  H("d_college").value = g("college");
+  H("d_opened").value = g("opened"); H("d_deadline").value = g("deadline");
   H("d_apps").value = g("apps"); H("d_l1").value = g("l1"); H("d_l2").value = g("l2");
-  H("d_sel").value = g("sel"); H("d_rej").value = g("rej"); H("d_acc").value = g("acc"); H("d_join").value = g("joined");
+  editBus = d && Array.isArray(d.bus) ? d.bus.map(b => ({ ...b })) : [{ bu: "", role: "", ctc: null, sel: 0, rej: 0, acc: 0, joined: 0 }];
+  renderBuRows();
   openModal("driveOverlay");
 }
 H("hAddBtn").addEventListener("click", () => openDrive(null));
 H("driveCancel").addEventListener("click", () => closeModal("driveOverlay"));
+H("d_addBu").addEventListener("click", () => { syncBuRows(); editBus.push({ bu: "", role: "", ctc: null, sel: 0, rej: 0, acc: 0, joined: 0 }); renderBuRows(); });
+H("d_buTable").addEventListener("click", e => {
+  const rm = e.target.closest("button[data-rm]");
+  if (rm) { syncBuRows(); editBus.splice(+rm.dataset.rm, 1); renderBuRows(); }
+});
+H("d_buTable").addEventListener("input", e => { if (e.target.dataset.f === "sel") { syncBuRows(); updateBuNote(); } });
+H("d_l2").addEventListener("input", updateBuNote);
 hireEls.drivesTable.addEventListener("click", e => {
   const tr = e.target.closest("tr[data-drive]");
   if (tr) openDrive(tr.dataset.drive);
@@ -2760,22 +2876,21 @@ H("driveForm").addEventListener("submit", async e => {
   e.preventDefault();
   const num = id => { const v = parseInt(H(id).value, 10); return isNaN(v) ? 0 : Math.max(0, v); };
   const batch = parseInt(H("d_batch").value, 10);
-  const college = H("d_college").value.trim(), bu = H("d_bu").value.trim();
+  const college = H("d_college").value.trim();
   if (!batch) { H("d_err").textContent = "Enter a batch year."; return; }
   if (!college) { H("d_err").textContent = "Enter a college."; return; }
-  if (!bu) { H("d_err").textContent = "Enter a Business Unit."; return; }
-  // a SPOC may only file drives for colleges they own
   if (hRole() === "spoc" && !ownedByMe(college)) {
     H("d_err").textContent = "You can only record drives for colleges you own."; return;
   }
-  const ctcRaw = parseFloat(H("d_ctc").value);
+  syncBuRows();
+  // keep only BU rows that name a BU
+  const bus = editBus.filter(b => (b.bu || "").trim())
+    .map(b => ({ bu: b.bu.trim(), role: b.role || null, ctc: b.ctc ?? null,
+      sel: b.sel || 0, rej: b.rej || 0, acc: b.acc || 0, joined: b.joined || 0 }));
   const d = {
     id: driveEditId || (crypto.randomUUID ? crypto.randomUUID() : "d" + Date.now() + Math.random().toString(36).slice(2, 7)),
-    batch, college, bu, role: H("d_role").value.trim() || null,
-    ctc: isNaN(ctcRaw) ? null : ctcRaw,
-    opened: H("d_opened").value || null, deadline: H("d_deadline").value || null,
-    apps: num("d_apps"), l1: num("d_l1"), l2: num("d_l2"), sel: num("d_sel"),
-    rej: num("d_rej"), acc: num("d_acc"), joined: num("d_join"),
+    batch, college, opened: H("d_opened").value || null, deadline: H("d_deadline").value || null,
+    apps: num("d_apps"), l1: num("d_l1"), l2: num("d_l2"), bus,
     // the owning SPOC (from the college) — RLS ties a SPOC's writes to this
     spoc: collegeOwner(college) || null,
   };

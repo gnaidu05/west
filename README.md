@@ -54,17 +54,20 @@ college's breakdown states which one it is.
   only see their own college).
 - **Batch Hiring tracker** — a fifth tab (**5 · Batch Hiring**) tracks the
   **end-to-end on-campus hiring funnel for a graduating batch** (e.g. 2027),
-  recorded per **college × Business Unit**. Each drive carries the job-opened and
-  deadline dates (with an auto Open / Closing-soon / Closed status), role and
-  offered CTC, and the full funnel — applications → L1 shortlisted → L2
-  shortlisted → interview selects → offers accepted → joined — plus rejects.
-  The tab shows KPI tiles, a six-stage conversion funnel, a BU roll-up (totals
-  across colleges) and the detailed drives table. **Admin and SPOC** can
-  add/edit/delete drives (a SPOC only for colleges they own); everyone else signed
-  in views only, and the tab is **hidden for TPO** accounts (it is internal hiring
-  analytics). Drives sync team-wide via Supabase (`supabase/hiring_drives.sql`),
-  with a per-browser localStorage mirror so it also works UI-only. See
-  *Batch hiring tracker* below for setup.
+  recorded **per college**. The application → L1 shortlisted → L2 shortlisted
+  funnel is the **same for the whole college** (one campus assessment); only
+  **after interviews** do the numbers split by **Business Unit** — each BU's
+  interview **selects, rejects, offers accepted and joined** (with role and
+  offered CTC) sit under the college. The tab shows KPI tiles, a six-stage
+  conversion funnel (apps → L1 → L2 → selects → offers accepted → joined), a BU
+  roll-up (post-interview outcomes across colleges, with each BU's share of
+  selects) and a drives table with one row per college and its BU splits below.
+  Job-opened / deadline dates drive an auto Open / Closing-soon / Closed status.
+  **Admin and SPOC** can add/edit/delete drives (a SPOC only for colleges they
+  own); the tab is **hidden for TPO** accounts (it is internal hiring analytics).
+  Drives sync team-wide via Supabase (`supabase/hiring_drives.sql`), with a
+  per-browser localStorage mirror so it also works UI-only. See *Batch hiring
+  tracker* below for setup.
 - **State chips instead of zone chips** — every college here is West zone,
   so the slicer, the "Avg score by state" chart and the catalogue grouping
   work on Maharashtra / Gujarat / Goa instead.
@@ -178,9 +181,10 @@ To share them live across the team:
 
 ## Batch hiring tracker
 
-The **5 · Batch Hiring** tab records the on-campus hiring funnel per
-**college × Business Unit** for a graduating batch. Out of the box it stores
-drives in each person's browser. To share them live and enforce who can edit:
+The **5 · Batch Hiring** tab records the on-campus hiring funnel **per college**
+for a graduating batch, with the post-interview outcomes split by Business Unit.
+Out of the box it stores drives in each person's browser. To share them live and
+enforce who can edit:
 
 1. Run `supabase/auth_and_approvals.sql` first (it creates `profiles` and the
    `is_admin()` helper this depends on), then `supabase/hiring_drives.sql` —
@@ -192,10 +196,15 @@ drives in each person's browser. To share them live and enforce who can edit:
    drives through that table using each signed-in user's token, so RLS enforces
    the rules. Without Supabase it runs UI-only from localStorage.
 
-Each drive stores the batch year, college, BU, role, offered CTC, job-opened and
-deadline dates, and the funnel counts (applications, L1, L2, selects, rejects,
-offers accepted, joined). The tab derives the status, conversion rates, BU
-roll-ups and the six-stage funnel automatically.
+Each row is **one college drive**: batch year, college, job-opened / deadline
+dates, and the shared college funnel (applications, L1 shortlisted, L2
+shortlisted). The per-BU interview outcomes live in a `bus` JSON array —
+`[{ bu, role, ctc, sel, rej, acc, joined }, …]` — so the application → L1 → L2
+funnel is counted once per college and only the interview stage splits by BU.
+The tab derives status, conversion rates, BU roll-ups and the six-stage funnel
+automatically. (This replaces an earlier schema that had one row per college ×
+BU; `hiring_drives.sql` drops and recreates the table, so re-run it and re-enter
+any rows if you used the first version.)
 
 ## Sign-in, roles & change approval
 
