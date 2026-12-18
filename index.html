@@ -859,7 +859,7 @@
     <div class="visual">
       <p class="vtitle">Conversion funnel <span class="vhint" id="hFunnelHint"></span></p>
       <div class="funnel" id="hFunnel"></div>
-      <div class="hire-legend">Each stage shows the headcount and step conversion from the previous stage; offer rate is selects ÷ applications, join rate is joined ÷ selects.</div>
+      <div class="hire-legend">Each stage shows the headcount and step conversion from the previous stage; select rate is selects ÷ applications.</div>
     </div>
     <div class="visual">
       <p class="vtitle">By Business Unit <span class="vhint">· totals rolled up across colleges for the selected batch</span></p>
@@ -870,7 +870,7 @@
         <p class="vtitle">Drives <span class="vhint">· one row per college (shared funnel) with its BU interview splits below · click to edit</span></p>
       </div>
       <div class="scroll"><table class="hire-table" id="hDrivesTable"></table></div>
-      <div class="hire-empty" id="hEmpty" hidden>No drives recorded for this batch yet.</div>
+      <div class="hire-empty" id="hEmpty" hidden>No colleges have hiring data for this batch yet — use “+ Add / update drive” to record a college's funnel.</div>
     </div>
   </div>
 </div>
@@ -879,7 +879,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driveTitle">
     <h2 id="driveTitle">Add a college hiring drive</h2>
     <p class="hint">The application → L1 → L2 funnel is recorded once for the whole college.
-      Interview outcomes (selects, rejects, offers, joined) are split per Business Unit below.</p>
+      Interview outcomes (selects, verification, LOIs) are split per Business Unit below.</p>
     <form id="driveForm" novalidate>
       <div class="drive-grid">
         <label class="dfield"><span>Batch (grad year)</span><input id="d_batch" type="number" min="2020" max="2035" placeholder="2027" required></label>
@@ -2579,9 +2579,11 @@ const OUTCOME_GROUPS = [
   { g: "Interview", f: [["sel", "Selects", "g"], ["rej", "Rejects", "r"], ["noshow", "No shows", "r"]] },
   { g: "Verification", f: [["verified", "Verified", "g"], ["vrej", "Verif. reject", "r"]] },
   { g: "LOI", f: [["loiRel", "Released", ""], ["loiAcc", "Accepted", "g"], ["loiNot", "Not accepted", "r"]] },
-  { g: "Offer", f: [["acc", "Accepted", "g"], ["joined", "Joined", "g"]] },
 ];
 const OUTCOME_FIELDS = OUTCOME_GROUPS.flatMap(gr => gr.f);   // [[key, label, tone], ...]
+// a drive counts as "has data" once any funnel number or BU split is filled in
+// (seeded-but-empty colleges stay hidden until then)
+const hasData = d => d.apps > 0 || d.l1 > 0 || d.l2 > 0 || (d.bus || []).length > 0;
 // make sure a BU split has every outcome field (older rows may predate some)
 function fillBu(b) {
   const o = { bu: b.bu || "", role: b.role || null, ctc: b.ctc ?? null };
@@ -2708,6 +2710,7 @@ function hFiltered() {
   const q = hireEls.search.value.trim().toLowerCase();
   const txt = d => d.college.toLowerCase().includes(q) || (d.bus || []).some(b => [b.bu, b.role].some(v => (v || "").toLowerCase().includes(q)));
   return HIRING.filter(d => String(d.batch) === batch)
+    .filter(hasData)                       // only colleges with data entered
     .filter(d => !col || d.college === col)
     .filter(d => !bu || (d.bus || []).some(b => b.bu === bu))
     .filter(d => !q || txt(d));
@@ -2723,7 +2726,7 @@ function renderHiring() {
     .map(y => `<option>${esc(y)}</option>`).join("");
   if (batches.includes(curB)) hireEls.batch.value = curB;
   const batch = hireEls.batch.value;
-  const inBatch = HIRING.filter(d => String(d.batch) === batch);
+  const inBatch = HIRING.filter(d => String(d.batch) === batch && hasData(d));
   const busInBatch = []; for (const d of inBatch) for (const b of (d.bus || [])) if (b.bu) busInBatch.push(b.bu);
   fillSelect(hireEls.bu, [...new Set(busInBatch)].sort(), "All BUs");
   fillSelect(hireEls.college, [...new Set(inBatch.map(d => d.college).filter(Boolean))].sort(), "All colleges");
@@ -2736,7 +2739,7 @@ function renderHiring() {
     : " · ⚠ live sync unavailable, showing local copy") : "";
   hireEls.meta.textContent = `${list.length} college drive${list.length === 1 ? "" : "s"}${syncNote}`;
 
-  // totals: apps/L1/L2 are college-level; the interview..joined stages roll up the BU splits
+  // totals: apps/L1/L2 are college-level; the interview..LOI stages roll up the BU splits
   const tApps = hSum(list, "apps"), tL1 = hSum(list, "l1"), tL2 = hSum(list, "l2");
   const T = {}; for (const [k] of OUTCOME_FIELDS) T[k] = list.reduce((s, d) => s + buSum(d, k, buf), 0);
   const toneCls = t => t === "g" ? "sel" : t === "r" ? "rej" : "";
@@ -2747,10 +2750,9 @@ function renderHiring() {
     ["L2 shortlisted", hFmt(tL2), hPct(tL2, tL1) + " of L1"],
     ["Interview selects", hFmt(T.sel), hPct(T.sel, tL2) + " of L2", "good"],
     ["Verified", hFmt(T.verified), hPct(T.verified, T.sel) + " of selects"],
+    ["LOIs released", hFmt(T.loiRel), hPct(T.loiRel, T.verified) + " of verified"],
     ["LOIs accepted", hFmt(T.loiAcc), hPct(T.loiAcc, T.loiRel) + " of released", "good"],
-    ["Offers accepted", hFmt(T.acc), hPct(T.acc, T.sel) + " of selects", "good"],
-    ["Joined", hFmt(T.joined), hPct(T.joined, T.acc) + " of accepted", "good"],
-    ["Offer rate", hPct(T.sel, tApps), "selects ÷ apps"],
+    ["Select rate", hPct(T.sel, tApps), "selects ÷ apps"],
     ["Open drives", `${openN} / ${list.length}`, "by deadline"],
   ];
   hireEls.kpis.innerHTML = kpis.map(k =>
@@ -2761,8 +2763,7 @@ function renderHiring() {
   const stages = [["Applications received", tApps, null, false], ["L1 assessment shortlisted", tL1, tApps, false],
     ["L2 assessment shortlisted", tL2, tL1, false], ["Interview selects", T.sel, tL2, true],
     ["Verified", T.verified, T.sel, true], ["LOIs released", T.loiRel, T.verified, true],
-    ["LOIs accepted", T.loiAcc, T.loiRel, true], ["Offers accepted", T.acc, T.loiAcc, true],
-    ["Joined", T.joined, T.acc, true]];
+    ["LOIs accepted", T.loiAcc, T.loiRel, true]];
   const top = tApps || 1;
   hireEls.funnel.innerHTML = stages.map(([name, v, prev, sel]) => {
     const w = Math.max(v / top * 100, v > 0 ? 3 : 0);
@@ -2905,9 +2906,13 @@ H("driveForm").addEventListener("submit", async e => {
   syncBuRows();
   // keep only BU rows that name a BU
   const bus = editBus.filter(b => (b.bu || "").trim()).map(b => fillBu({ ...b, bu: b.bu.trim() }));
+  // reuse the existing row for this batch+college (e.g. a seeded placeholder) so
+  // "Add" fills it in rather than creating a duplicate college row
+  const existing = driveEditId ? null : HIRING.find(x => String(x.batch) === String(batch) && x.college === college);
+  const id = driveEditId || (existing && existing.id) ||
+    (crypto.randomUUID ? crypto.randomUUID() : "d" + Date.now() + Math.random().toString(36).slice(2, 7));
   const d = {
-    id: driveEditId || (crypto.randomUUID ? crypto.randomUUID() : "d" + Date.now() + Math.random().toString(36).slice(2, 7)),
-    batch, college, opened: H("d_opened").value || null, deadline: H("d_deadline").value || null,
+    id, batch, college, opened: H("d_opened").value || null, deadline: H("d_deadline").value || null,
     apps: num("d_apps"), l1: num("d_l1"), l2: num("d_l2"), bus,
     // the owning SPOC (from the college) — RLS ties a SPOC's writes to this
     spoc: collegeOwner(college) || null,

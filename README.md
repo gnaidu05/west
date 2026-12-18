@@ -57,11 +57,14 @@ college's breakdown states which one it is.
   recorded **per college**. The application → L1 shortlisted → L2 shortlisted
   funnel is the **same for the whole college** (one campus assessment); only
   **after interviews** do the numbers split by **Business Unit** — each BU's
-  interview **selects, rejects, offers accepted and joined** (with role and
-  offered CTC) sit under the college. The tab shows KPI tiles, a six-stage
-  conversion funnel (apps → L1 → L2 → selects → offers accepted → joined), a BU
-  roll-up (post-interview outcomes across colleges, with each BU's share of
-  selects) and a drives table with one row per college and its BU splits below.
+  post-interview stages, grouped as **Interview** (selects, rejects, no-shows),
+  **Verification** (verified, verification reject) and **LOI** (LOIs released,
+  accepted, not accepted), with role and offered CTC, sit under the college. The
+  tab shows KPI tiles, a conversion funnel (apps → L1 → L2 → selects → verified →
+  LOIs released → LOIs accepted), a BU roll-up (post-interview outcomes across
+  colleges, with each BU's share of selects) and a drives table with one row per
+  college and its BU splits below. Only colleges that have data entered are shown,
+  so a seeded-but-empty batch stays blank until someone fills a college in.
   Job-opened / deadline dates drive an auto Open / Closing-soon / Closed status.
   **Admin and SPOC** can add/edit/delete drives (a SPOC only for colleges they
   own); the tab is **hidden for TPO** accounts (it is internal hiring analytics).
@@ -208,13 +211,13 @@ dates, and the shared college funnel (applications, L1 shortlisted, L2
 shortlisted). The per-BU outcomes live in a `bus` JSON array — one entry per
 Business Unit with its role, CTC and the post-interview stages, grouped as
 **Interview** (selects, rejects, no-shows), **Verification** (verified,
-verification reject), **LOI** (LOIs released, accepted, not accepted) and
-**Offer** (offers accepted, joined):
-`[{ bu, role, ctc, sel, rej, noshow, verified, vrej, loiRel, loiAcc, loiNot, acc, joined }, …]`.
+verification reject) and **LOI** (LOIs released, accepted, not accepted):
+`[{ bu, role, ctc, sel, rej, noshow, verified, vrej, loiRel, loiAcc, loiNot }, …]`.
 So the application → L1 → L2 funnel is counted once per college and only the
 post-interview stages split by BU. The tab derives status, conversion rates, BU
 roll-ups and the progression funnel (apps → L1 → L2 → selects → verified → LOIs
-released → LOIs accepted → offers accepted → joined) automatically. (This
+released → LOIs accepted) automatically. Only colleges with data entered appear,
+so the seed files below create placeholders that stay hidden until filled. (This
 replaces an earlier schema that had one row per college × BU; `hiring_drives.sql`
 drops and recreates the table, so re-run it and re-enter any rows if you used the
 first version.)
