@@ -504,12 +504,16 @@
   .fconv b { color: var(--text-secondary); }
   .hire-legend, .hire-empty { font-size: 11.5px; color: var(--text-muted); margin-top: 8px; }
   .hire-empty { padding: 16px 4px; text-align: center; font-size: 13px; }
+  /* horizontal scroll for the wide grouped tables (keeps the modal/cards from stretching) */
+  #hireView .scroll, #driveOverlay .scroll { overflow-x: auto; max-width: 100%; }
   table.hire-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12.5px; min-width: 720px; }
   table.hire-table th, table.hire-table td { padding: 7px 9px; border-bottom: 1px solid var(--border);
     border-right: 1px solid var(--border); text-align: center; white-space: nowrap; }
   table.hire-table th:first-child, table.hire-table td:first-child { border-left: 1px solid var(--border); text-align: left; }
   table.hire-table thead th { background: var(--surface-0); border-top: 1px solid var(--border); font-size: 10.5px;
     text-transform: uppercase; letter-spacing: .03em; color: var(--text-secondary); font-weight: 700; }
+  table.hire-table thead th.grp, table.bu-split-table th.grp { text-align: center; color: var(--text-muted);
+    border-left: 2px solid var(--border-strong); border-bottom: 1px solid var(--border); }
   table.hire-table tbody tr.drow { cursor: pointer; }
   table.hire-table tbody tr:hover { background: var(--accent-soft); }
   table.hire-table td.lft { text-align: left; }
@@ -2567,13 +2571,27 @@ const buSum = (d, k, onlyBu) => (d.bus || [])
   .reduce((s, b) => s + (Number(b[k]) || 0), 0);
 const dSel = (d, bu) => buSum(d, "sel", bu), dRej = (d, bu) => buSum(d, "rej", bu);
 const dAcc = (d, bu) => buSum(d, "acc", bu), dJoin = (d, bu) => buSum(d, "joined", bu);
+// per-BU interview outcome fields, grouped for display. tone: "g" green / "r" muted / "" neutral.
+const OUTCOME_GROUPS = [
+  { g: "Interview", f: [["sel", "Selects", "g"], ["rej", "Rejects", "r"], ["noshow", "No shows", "r"]] },
+  { g: "Verification", f: [["verified", "Verified", "g"], ["vrej", "Verif. reject", "r"]] },
+  { g: "LOI", f: [["loiRel", "Released", ""], ["loiAcc", "Accepted", "g"], ["loiNot", "Not accepted", "r"]] },
+  { g: "Offer", f: [["acc", "Accepted", "g"], ["joined", "Joined", "g"]] },
+];
+const OUTCOME_FIELDS = OUTCOME_GROUPS.flatMap(gr => gr.f);   // [[key, label, tone], ...]
+// make sure a BU split has every outcome field (older rows may predate some)
+function fillBu(b) {
+  const o = { bu: b.bu || "", role: b.role || null, ctc: b.ctc ?? null };
+  for (const [k] of OUTCOME_FIELDS) o[k] = Number(b[k]) || 0;
+  return o;
+}
 // upgrade any old flat rows (one per college x BU, each with its own funnel) into
 // the new shape: group by batch+college, funnel = the max seen, BUs collected.
 function normalizeDrives(list) {
   if (!Array.isArray(list)) return [];
   const groups = {}, out = [];
   for (const d of list) {
-    if (Array.isArray(d.bus)) { out.push(d); continue; }
+    if (Array.isArray(d.bus)) { out.push({ ...d, bus: d.bus.map(fillBu) }); continue; }
     const key = d.batch + "|" + d.college;
     let g = groups[key];
     if (!g) { g = { id: d.id, batch: d.batch, college: d.college, spoc: d.spoc || null,
@@ -2584,8 +2602,8 @@ function normalizeDrives(list) {
     g.l2 = Math.max(g.l2, Number(d.l2) || 0);
     g.opened = g.opened || d.opened || null; g.deadline = g.deadline || d.deadline || null;
     if (d.bu || d.sel || d.rej || d.acc || d.joined || d.role || d.ctc)
-      g.bus.push({ bu: d.bu || "", role: d.role || null, ctc: d.ctc ?? null,
-        sel: Number(d.sel) || 0, rej: Number(d.rej) || 0, acc: Number(d.acc) || 0, joined: Number(d.joined) || 0 });
+      g.bus.push(fillBu({ bu: d.bu || "", role: d.role || null, ctc: d.ctc ?? null,
+        sel: d.sel, rej: d.rej, acc: d.acc, joined: d.joined }));
   }
   return out;
 }
@@ -2715,30 +2733,33 @@ function renderHiring() {
     : " · ⚠ live sync unavailable, showing local copy") : "";
   hireEls.meta.textContent = `${list.length} college drive${list.length === 1 ? "" : "s"}${syncNote}`;
 
-  // totals: apps/L1/L2 are college-level; selects..joined roll up the BU splits
+  // totals: apps/L1/L2 are college-level; the interview..joined stages roll up the BU splits
   const tApps = hSum(list, "apps"), tL1 = hSum(list, "l1"), tL2 = hSum(list, "l2");
-  const tSel = list.reduce((s, d) => s + dSel(d, buf), 0);
-  const tRej = list.reduce((s, d) => s + dRej(d, buf), 0);
-  const tAcc = list.reduce((s, d) => s + dAcc(d, buf), 0);
-  const tJoin = list.reduce((s, d) => s + dJoin(d, buf), 0);
+  const T = {}; for (const [k] of OUTCOME_FIELDS) T[k] = list.reduce((s, d) => s + buSum(d, k, buf), 0);
+  const toneCls = t => t === "g" ? "sel" : t === "r" ? "rej" : "";
+  const outCells = obj => OUTCOME_FIELDS.map(([k, , t]) => `<td class="num ${toneCls(t)}">${hFmt(obj[k])}</td>`).join("");
   const kpis = [
     ["Applications", hFmt(tApps), `${list.length} colleges`],
     ["L1 shortlisted", hFmt(tL1), hPct(tL1, tApps) + " of apps"],
     ["L2 shortlisted", hFmt(tL2), hPct(tL2, tL1) + " of L1"],
-    ["Interview selects", hFmt(tSel), hPct(tSel, tL2) + " of L2", "good"],
-    ["Offers accepted", hFmt(tAcc), hPct(tAcc, tSel) + " of selects"],
-    ["Joined", hFmt(tJoin), hPct(tJoin, tAcc) + " of accepted", "good"],
-    ["Offer rate", hPct(tSel, tApps), "selects ÷ apps"],
+    ["Interview selects", hFmt(T.sel), hPct(T.sel, tL2) + " of L2", "good"],
+    ["Verified", hFmt(T.verified), hPct(T.verified, T.sel) + " of selects"],
+    ["LOIs accepted", hFmt(T.loiAcc), hPct(T.loiAcc, T.loiRel) + " of released", "good"],
+    ["Offers accepted", hFmt(T.acc), hPct(T.acc, T.sel) + " of selects", "good"],
+    ["Joined", hFmt(T.joined), hPct(T.joined, T.acc) + " of accepted", "good"],
+    ["Offer rate", hPct(T.sel, tApps), "selects ÷ apps"],
     ["Open drives", `${openN} / ${list.length}`, "by deadline"],
   ];
   hireEls.kpis.innerHTML = kpis.map(k =>
     `<div class="kpi"><div class="lab">${k[0]}</div><div class="val ${k[3] || ""}">${k[1]}</div><div class="sub">${k[2]}</div></div>`).join("");
 
-  // funnel
+  // funnel — the progression stages (drop-offs like rejects / no-shows are in the tables)
   hireEls.funnelHint.textContent = `· batch ${batch}${buf ? " · " + buf : ""}${hireEls.college.value ? " · " + hireEls.college.value : ""}`;
   const stages = [["Applications received", tApps, null, false], ["L1 assessment shortlisted", tL1, tApps, false],
-    ["L2 assessment shortlisted", tL2, tL1, false], ["Interview selects", tSel, tL2, true],
-    ["Offers accepted", tAcc, tSel, true], ["Joined", tJoin, tAcc, true]];
+    ["L2 assessment shortlisted", tL2, tL1, false], ["Interview selects", T.sel, tL2, true],
+    ["Verified", T.verified, T.sel, true], ["LOIs released", T.loiRel, T.verified, true],
+    ["LOIs accepted", T.loiAcc, T.loiRel, true], ["Offers accepted", T.acc, T.loiAcc, true],
+    ["Joined", T.joined, T.acc, true]];
   const top = tApps || 1;
   hireEls.funnel.innerHTML = stages.map(([name, v, prev, sel]) => {
     const w = Math.max(v / top * 100, v > 0 ? 3 : 0);
@@ -2748,50 +2769,44 @@ function renderHiring() {
       <div class="fconv">${conv}</div></div>`;
   }).join("");
 
+  // grouped two-row header: lead columns (rowspan 2) + outcome groups + trailing columns
+  const groupHead = (lead, trail) => `<thead><tr>${lead.map(c => `<th rowspan="2">${c}</th>`).join("")}` +
+    OUTCOME_GROUPS.map(gr => `<th class="grp" colspan="${gr.f.length}">${gr.g}</th>`).join("") +
+    trail.map(c => `<th rowspan="2">${c}</th>`).join("") + `</tr><tr>` +
+    OUTCOME_FIELDS.map(([, label]) => `<th>${label}</th>`).join("") + `</tr></thead>`;
+
   // BU roll-up — post-interview only (apps/L1/L2 are college-level, not per BU).
-  // Flattens every college's BU splits; respects college + search, ignores the BU dropdown.
-  const forBu = list;   // already narrowed by college + search (BU filter re-applied per split below)
+  const forBu = list;
   const buGroups = {};
   for (const d of forBu) for (const b of (d.bus || [])) {
-    const g = (buGroups[b.bu || "—"] = buGroups[b.bu || "—"] || { colleges: new Set(), sel: 0, rej: 0, acc: 0, joined: 0 });
-    g.colleges.add(d.college); g.sel += Number(b.sel) || 0; g.rej += Number(b.rej) || 0;
-    g.acc += Number(b.acc) || 0; g.joined += Number(b.joined) || 0;
+    const g = (buGroups[b.bu || "—"] = buGroups[b.bu || "—"] || { colleges: new Set(), tot: Object.fromEntries(OUTCOME_FIELDS.map(([k]) => [k, 0])) });
+    g.colleges.add(d.college); for (const [k] of OUTCOME_FIELDS) g.tot[k] += Number(b[k]) || 0;
   }
-  const grandSel = Object.values(buGroups).reduce((s, g) => s + g.sel, 0);
-  const buHead = `<thead><tr><th>Business Unit</th><th>Colleges</th><th>Selects</th><th>Share</th>
-    <th>Rejects</th><th>Accepted</th><th>Joined</th><th>Join rate</th></tr></thead>`;
-  const buRows = Object.entries(buGroups).sort((a, b) => b[1].sel - a[1].sel).map(([bu, g]) =>
-    `<tr><td class="lft">${esc(bu)}</td><td class="num">${g.colleges.size}</td>
-     <td class="num sel">${hFmt(g.sel)}</td><td class="num">${hPct(g.sel, grandSel)}</td>
-     <td class="num rej">${hFmt(g.rej)}</td><td class="num">${hFmt(g.acc)}</td><td class="num">${hFmt(g.joined)}</td>
-     <td class="num">${hPct(g.joined, g.sel)}</td></tr>`).join("");
-  const gTot = Object.values(buGroups).reduce((a, g) => ({ rej: a.rej + g.rej, acc: a.acc + g.acc, joined: a.joined + g.joined }), { rej: 0, acc: 0, joined: 0 });
-  const buFoot = forBu.length ? `<tr class="total"><td class="lft">All BUs</td><td class="num">${new Set(forBu.map(d => d.college)).size}</td>
-     <td class="num">${hFmt(grandSel)}</td><td class="num">100%</td><td class="num">${hFmt(gTot.rej)}</td>
-     <td class="num">${hFmt(gTot.acc)}</td><td class="num">${hFmt(gTot.joined)}</td><td class="num">${hPct(gTot.joined, grandSel)}</td></tr>` : "";
-  hireEls.buTable.innerHTML = buHead + `<tbody>${buRows || `<tr><td colspan="8" style="color:var(--text-muted)">No interview data for this batch.</td></tr>`}</tbody>` + (buFoot ? `<tfoot>${buFoot}</tfoot>` : "");
+  const grandSel = Object.values(buGroups).reduce((s, g) => s + g.tot.sel, 0);
+  const buHead = groupHead(["Business Unit", "Colleges"], ["Share of selects"]);
+  const buRows = Object.entries(buGroups).sort((a, b) => b[1].tot.sel - a[1].tot.sel).map(([bu, g]) =>
+    `<tr><td class="lft">${esc(bu)}</td><td class="num">${g.colleges.size}</td>${outCells(g.tot)}<td class="num">${hPct(g.tot.sel, grandSel)}</td></tr>`).join("");
+  const grand = Object.fromEntries(OUTCOME_FIELDS.map(([k]) => [k, Object.values(buGroups).reduce((s, g) => s + g.tot[k], 0)]));
+  const buFoot = forBu.length ? `<tr class="total"><td class="lft">All BUs</td><td class="num">${new Set(forBu.map(d => d.college)).size}</td>${outCells(grand)}<td class="num">100%</td></tr>` : "";
+  const buCols = 3 + OUTCOME_FIELDS.length;
+  hireEls.buTable.innerHTML = buHead + `<tbody>${buRows || `<tr><td colspan="${buCols}" style="color:var(--text-muted)">No interview data for this batch.</td></tr>`}</tbody>` + (buFoot ? `<tfoot>${buFoot}</tfoot>` : "");
 
-  // drives table: one row per college (the shared funnel), with BU sub-rows below
-  const drHead = `<thead><tr><th>College</th><th>Status</th><th>Opened</th><th>Deadline</th>
-    <th>Apps</th><th>L1</th><th>L2</th><th>BUs</th><th>Selects</th><th>Rejects</th><th>Accepted</th><th>Joined</th><th>Offer%</th></tr></thead>`;
+  // drives table: one row per college (shared funnel), with BU sub-rows below
+  const drHead = groupHead(["College", "Status", "Opened", "Deadline", "Apps", "L1", "L2", "BUs"], ["Offer%"]);
   const drRows = list.slice().sort((a, b) => (a.college || "").localeCompare(b.college || "")).map(d => {
     const [cls, lab] = hStatus(d);
     const edit = canEditDrive(d);
-    const sel = dSel(d), rej = dRej(d), acc = dAcc(d), joined = dJoin(d);
+    const sums = Object.fromEntries(OUTCOME_FIELDS.map(([k]) => [k, buSum(d, k)]));
     const bus = (d.bus || []).filter(b => !buf || b.bu === buf);
     const crow = `<tr class="crow ${edit ? "drow" : ""}" ${edit ? `data-drive="${esc(d.id)}"` : ""}>
       <td class="lft">${esc(d.college || "—")}</td><td><span class="hstatus ${cls}">${lab}</span></td>
       <td>${hDate(d.opened)}</td><td>${hDate(d.deadline)}</td>
       <td class="num">${hFmt(d.apps)}</td><td class="num">${hFmt(d.l1)}</td><td class="num">${hFmt(d.l2)}</td>
-      <td class="num">${(d.bus || []).length}</td>
-      <td class="num sel">${hFmt(sel)}</td><td class="num rej">${hFmt(rej)}</td>
-      <td class="num">${hFmt(acc)}</td><td class="num">${hFmt(joined)}</td><td class="num">${hPct(sel, d.apps)}</td></tr>`;
+      <td class="num">${(d.bus || []).length}</td>${outCells(sums)}<td class="num">${hPct(sums.sel, d.apps)}</td></tr>`;
     const subs = bus.map(b => `<tr class="bsub ${edit ? "drow" : ""}" ${edit ? `data-drive="${esc(d.id)}"` : ""}>
       <td class="bsub-bu">${esc(b.bu || "—")}</td><td class="lft">${esc(b.role || "—")}</td>
       <td colspan="2">${b.ctc ? "₹" + b.ctc + "L" : "—"}</td>
-      <td class="num">·</td><td class="num">·</td><td class="num">·</td><td></td>
-      <td class="num sel">${hFmt(b.sel)}</td><td class="num rej">${hFmt(b.rej)}</td>
-      <td class="num">${hFmt(b.acc)}</td><td class="num">${hFmt(b.joined)}</td><td></td></tr>`).join("");
+      <td class="num">·</td><td class="num">·</td><td class="num">·</td><td></td>${outCells(b)}<td></td></tr>`).join("");
     return crow + subs;
   }).join("");
   hireEls.drivesTable.innerHTML = drHead + `<tbody>${drRows}</tbody>`;
@@ -2808,17 +2823,19 @@ function fillDriveDatalists() {
 }
 // render the per-BU split rows from editBus
 function renderBuRows() {
-  const head = `<thead><tr><th>Business Unit</th><th>Role</th><th>CTC</th><th>Selects</th><th>Rejects</th><th>Accepted</th><th>Joined</th><th></th></tr></thead>`;
+  const head = `<thead><tr>` +
+    `<th rowspan="2">Business Unit</th><th rowspan="2">Role</th><th rowspan="2">CTC</th>` +
+    OUTCOME_GROUPS.map(gr => `<th class="grp" colspan="${gr.f.length}">${gr.g}</th>`).join("") +
+    `<th rowspan="2"></th></tr><tr>` +
+    OUTCOME_FIELDS.map(([, label]) => `<th>${label}</th>`).join("") + `</tr></thead>`;
   const rows = editBus.map((b, i) => `<tr>
     <td><input list="d_buList" data-f="bu" data-i="${i}" value="${esc(b.bu || "")}" placeholder="e.g. Insights &amp; Data"></td>
     <td><input data-f="role" data-i="${i}" value="${esc(b.role || "")}" placeholder="e.g. Analyst"></td>
     <td><input class="sm" type="number" step="0.1" min="0" data-f="ctc" data-i="${i}" value="${b.ctc ?? ""}"></td>
-    <td><input class="sm" type="number" min="0" data-f="sel" data-i="${i}" value="${b.sel ?? 0}"></td>
-    <td><input class="sm" type="number" min="0" data-f="rej" data-i="${i}" value="${b.rej ?? 0}"></td>
-    <td><input class="sm" type="number" min="0" data-f="acc" data-i="${i}" value="${b.acc ?? 0}"></td>
-    <td><input class="sm" type="number" min="0" data-f="joined" data-i="${i}" value="${b.joined ?? 0}"></td>
+    ${OUTCOME_FIELDS.map(([k]) => `<td><input class="sm" type="number" min="0" data-f="${k}" data-i="${i}" value="${b[k] ?? 0}"></td>`).join("")}
     <td><button type="button" class="bu-rm" data-rm="${i}" title="Remove">×</button></td></tr>`).join("");
-  H("d_buTable").innerHTML = head + `<tbody>${rows || `<tr><td colspan="8" style="color:var(--text-muted);padding:6px">No BU added yet — click “+ Add BU” once interviews happen.</td></tr>`}</tbody>`;
+  const cols = 4 + OUTCOME_FIELDS.length;
+  H("d_buTable").innerHTML = head + `<tbody>${rows || `<tr><td colspan="${cols}" style="color:var(--text-muted);padding:6px">No BU added yet — click “+ Add BU” once interviews happen.</td></tr>`}</tbody>`;
   updateBuNote();
 }
 // read the DOM inputs back into editBus (called before add/remove and on submit)
@@ -2852,13 +2869,13 @@ function openDrive(id) {
   H("d_college").value = g("college");
   H("d_opened").value = g("opened"); H("d_deadline").value = g("deadline");
   H("d_apps").value = g("apps"); H("d_l1").value = g("l1"); H("d_l2").value = g("l2");
-  editBus = d && Array.isArray(d.bus) ? d.bus.map(b => ({ ...b })) : [{ bu: "", role: "", ctc: null, sel: 0, rej: 0, acc: 0, joined: 0 }];
+  editBus = d && Array.isArray(d.bus) ? d.bus.map(fillBu) : [fillBu({})];
   renderBuRows();
   openModal("driveOverlay");
 }
 H("hAddBtn").addEventListener("click", () => openDrive(null));
 H("driveCancel").addEventListener("click", () => closeModal("driveOverlay"));
-H("d_addBu").addEventListener("click", () => { syncBuRows(); editBus.push({ bu: "", role: "", ctc: null, sel: 0, rej: 0, acc: 0, joined: 0 }); renderBuRows(); });
+H("d_addBu").addEventListener("click", () => { syncBuRows(); editBus.push(fillBu({})); renderBuRows(); });
 H("d_buTable").addEventListener("click", e => {
   const rm = e.target.closest("button[data-rm]");
   if (rm) { syncBuRows(); editBus.splice(+rm.dataset.rm, 1); renderBuRows(); }
@@ -2884,9 +2901,7 @@ H("driveForm").addEventListener("submit", async e => {
   }
   syncBuRows();
   // keep only BU rows that name a BU
-  const bus = editBus.filter(b => (b.bu || "").trim())
-    .map(b => ({ bu: b.bu.trim(), role: b.role || null, ctc: b.ctc ?? null,
-      sel: b.sel || 0, rej: b.rej || 0, acc: b.acc || 0, joined: b.joined || 0 }));
+  const bus = editBus.filter(b => (b.bu || "").trim()).map(b => fillBu({ ...b, bu: b.bu.trim() }));
   const d = {
     id: driveEditId || (crypto.randomUUID ? crypto.randomUUID() : "d" + Date.now() + Math.random().toString(36).slice(2, 7)),
     batch, college, opened: H("d_opened").value || null, deadline: H("d_deadline").value || null,

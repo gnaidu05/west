@@ -198,13 +198,19 @@ enforce who can edit:
 
 Each row is **one college drive**: batch year, college, job-opened / deadline
 dates, and the shared college funnel (applications, L1 shortlisted, L2
-shortlisted). The per-BU interview outcomes live in a `bus` JSON array —
-`[{ bu, role, ctc, sel, rej, acc, joined }, …]` — so the application → L1 → L2
-funnel is counted once per college and only the interview stage splits by BU.
-The tab derives status, conversion rates, BU roll-ups and the six-stage funnel
-automatically. (This replaces an earlier schema that had one row per college ×
-BU; `hiring_drives.sql` drops and recreates the table, so re-run it and re-enter
-any rows if you used the first version.)
+shortlisted). The per-BU outcomes live in a `bus` JSON array — one entry per
+Business Unit with its role, CTC and the post-interview stages, grouped as
+**Interview** (selects, rejects, no-shows), **Verification** (verified,
+verification reject), **LOI** (LOIs released, accepted, not accepted) and
+**Offer** (offers accepted, joined):
+`[{ bu, role, ctc, sel, rej, noshow, verified, vrej, loiRel, loiAcc, loiNot, acc, joined }, …]`.
+So the application → L1 → L2 funnel is counted once per college and only the
+post-interview stages split by BU. The tab derives status, conversion rates, BU
+roll-ups and the progression funnel (apps → L1 → L2 → selects → verified → LOIs
+released → LOIs accepted → offers accepted → joined) automatically. (This
+replaces an earlier schema that had one row per college × BU; `hiring_drives.sql`
+drops and recreates the table, so re-run it and re-enter any rows if you used the
+first version.)
 
 ## Sign-in, roles & change approval
 
