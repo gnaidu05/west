@@ -195,6 +195,12 @@ enforce who can edit:
 2. With `SHARED` filled in and `AUTH.mode = "supabase"`, the tab loads and saves
    drives through that table using each signed-in user's token, so RLS enforces
    the rules. Without Supabase it runs UI-only from localStorage.
+3. *(Optional)* Run `supabase/hiring_seed_2027.sql` to pre-create an **empty 2027
+   drive for every West college** (apps/L1/L2 = 0, no BU data yet), each tagged
+   with its owning SPOC so the right people can edit it. In the portal, open a
+   college's row and fill it in — don't use "+ Add" to re-create a seeded college,
+   or you'll get a duplicate row. The seed is idempotent (stable ids +
+   `ON CONFLICT DO NOTHING`).
 
 Each row is **one college drive**: batch year, college, job-opened / deadline
 dates, and the shared college funnel (applications, L1 shortlisted, L2
