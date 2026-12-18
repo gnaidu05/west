@@ -2559,8 +2559,11 @@ document.addEventListener("click", e => {
    with a localStorage mirror so it also works offline / UI-only. */
 const HIRING_KEY = "westCollegeDashboard.hiring.v1";
 const HIRING_TABLE = "hiring_drives_west";
-const DEFAULT_BUS = ["Cloud & Infrastructure", "Insights & Data",
-  "Custom Software Engineering", "Cybersecurity", "Enterprise Transformation"];
+// Suggested Business Units (the BU field is a free type-ahead, so any new BU can
+// still be typed in — it then joins the suggestions automatically).
+const DEFAULT_BUS = ["PBS", "ERD TECHPUB", "ERD", "FS", "CCA", "I&D", "DCX",
+  "SOGETI", "FS_Mainframe", "ERD PLM", "FS_Insurance", "FS_Testing", "BSV",
+  "FS_CCA", "FS_DCX", "Americas", "CIS", "ERD PSS", "ERD SW_INTERNET", "FS_Banking"];
 // local element getter (defined here so the module doesn't depend on $ / lsGet
 // which are declared further down the file)
 const H = id => document.getElementById(id);
